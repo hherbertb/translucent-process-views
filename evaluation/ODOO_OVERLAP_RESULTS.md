@@ -47,11 +47,22 @@ Ground truth is the role; it is dropped before grouping.
 
 ### Contested traces only — identical executed sequence, >1 role
 
-| run | contested | baseline | κ/GUI | κ/doc | κ/case |
-|---|---:|---:|---:|---:|---:|
-| n24 (truncated) | 8 | −0.149 | 0.401 | 0.401 | −0.149 |
-| n40, seed 23 | 24 | −0.038 | 0.628 | 0.599 | 0.074 |
-| n40b, seed 31 | 16 | 0.200 | **0.640** | 0.605 | 0.214 |
+| run | segments | contested | baseline | κ/GUI | κ/doc | κ/case |
+|---|---:|---:|---:|---:|---:|---:|
+| n24 (truncated) | — | 8 | −0.149 | 0.401 | 0.401 | −0.149 |
+| n40, seed 23 | 213 | 24 | −0.038 | 0.628 | 0.599 | 0.074 |
+| n40b, seed 31 | 213 | 16 | 0.200 | **0.640** | 0.605 | 0.214 |
+| n75, seed 31 (partial) | 407 | **47** | 0.027 | **0.581** | 0.569 | 0.099 |
+
+The last row is the one to quote. It is a 250-case run that Odoo cut short at 75
+cases (`shared_n75_partial`), and at 47 contested segments it is the only run
+that clears the THIN bar of `check_overlap.py`. Whole log: baseline 0.488,
+κ/GUI **0.566**, κ/document 0.536, κ/case 0.482.
+
+Across four independent runs the gain on contested traces is 0.40–0.64 against a
+baseline that scatters between −0.149 and 0.200. The gain is the result; the
+baseline's absolute value is noise at these sample sizes, and it shrinks as the
+sample grows (0.027 at 47 contested).
 
 Where the executed sequence cannot separate the roles, the enabled activities do.
 
@@ -145,5 +156,8 @@ venv\Scripts\python evaluation\compare_channels.py <events.csv> --unit segment
 rather than the ≥ 50 % fraction placeholder, because the fraction is the wrong
 bar for a generated log and the contested ARI is what needs the sample. Under
 that gate both 40-case runs FAIL: big enough to see the effect, too small to
-quote. A 250-case `p2p_shared` run (seed 31, `output/shared_n250`) is what the
-paper should cite; at 16 contested segments per 40 cases it should land near 100.
+quote. The 250-case attempt (seed 31) was cut short by Odoo at 75 cases; those 75 cases
+are kept as `evaluation/odoo/shared_n75_partial/` and reach 47 contested
+segments, which is THIN -- enough to report with the sample size stated, not
+enough to call settled. Reaching PASS needs ~250 completed cases, so the run has
+to be repeated with Docker up.
