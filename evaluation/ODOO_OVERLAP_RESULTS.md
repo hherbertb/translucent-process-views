@@ -36,14 +36,18 @@ Two placements were ruled out by the rules, not by preference:
 Traces are handoff segments: maximal runs of consecutive events by one role.
 Ground truth is the role; it is dropped before grouping.
 
-### Whole log (`shared_n40b`, 40 cases, 213 segments)
+### Whole log (`shared_n250`, 250 cases, 1392 segments)
 
 | grouping | groups | ARI | NMI |
 |---|---:|---:|---:|
-| executed sequence (no enabled info) | 37 | 0.530 | 0.698 |
-| κ / GUI (screen) | 33 | **0.585** | 0.733 |
-| κ / backend, document scope | 37 | 0.542 | 0.715 |
-| κ / backend, case scope | 41 | 0.495 | 0.669 |
+| executed sequence (no enabled info) | 65 | 0.479 | 0.660 |
+| κ / GUI (screen) | 57 | **0.544** | 0.706 |
+| κ / backend, document scope | 65 | 0.521 | 0.691 |
+| κ / backend, case scope | 78 | 0.475 | 0.641 |
+
+For comparison, the earlier 40-case run (`shared_n40b`, 213 segments): baseline
+0.530, κ/GUI 0.585, κ/document 0.542, κ/case 0.495. The ordering of the four
+groupings is the same at both sizes.
 
 ### Contested traces only — identical executed sequence, >1 role
 
@@ -51,18 +55,32 @@ Ground truth is the role; it is dropped before grouping.
 |---|---:|---:|---:|---:|---:|---:|
 | n24 (truncated) | — | 8 | −0.149 | 0.401 | 0.401 | −0.149 |
 | n40, seed 23 | 213 | 24 | −0.038 | 0.628 | 0.599 | 0.074 |
-| n40b, seed 31 | 213 | 16 | 0.200 | **0.640** | 0.605 | 0.214 |
-| n75, seed 31 (partial) | 407 | **47** | 0.027 | **0.581** | 0.569 | 0.099 |
+| n40b, seed 31 | 213 | 16 | 0.200 | 0.640 | 0.605 | 0.214 |
+| n75, seed 31 (partial) | 407 | 47 | 0.027 | 0.581 | 0.569 | 0.099 |
+| **n250, seed 31** | **1392** | **131** | **0.009** | **0.625** | **0.619** | **0.086** |
 
-The last row is the one to quote. It is a 250-case run that Odoo cut short at 75
-cases (`shared_n75_partial`), and at 47 contested segments it is the only run
-that clears the THIN bar of `check_overlap.py`. Whole log: baseline 0.488,
-κ/GUI **0.566**, κ/document 0.536, κ/case 0.482.
+The last row is the one to quote: `shared_n250`, 250 of 250 cases, no aborted
+case and no caught exception, the first run to clear the **PASS** bar of
+`check_overlap.py` (≥ 100 contested). Whole log: baseline 0.479, κ/GUI
+**0.544**, κ/document 0.521, κ/case 0.475.
 
-Across four independent runs the gain on contested traces is 0.40–0.64 against a
-baseline that scatters between −0.149 and 0.200. The gain is the result; the
-baseline's absolute value is noise at these sample sizes, and it shrinks as the
-sample grows (0.027 at 47 contested).
+Across five independent runs the gain on contested traces is 0.40–0.64. The
+baseline's absolute value is noise at small sample sizes — it scatters between
+−0.149 and 0.200 at 8–24 contested traces — and converges to zero as the sample
+grows: 0.027 at 47 contested, **0.009 at 131**. That is what a baseline with no
+information to work with should do, and it is now measured rather than argued.
+
+The three contested sequences and how the roles split within them:
+
+| executed sequence | traces | buyer | manager |
+|---|---:|---:|---:|
+| `Change Order` | 84 | 35 | 49 |
+| `Cancel Order` | 33 | 19 | 14 |
+| `Change Order -> Change Order` | 14 | 4 | 10 |
+
+Each is genuinely ambiguous — neither role dominates — so the baseline cannot do
+better than chance on any of them, and κ's 0.625 comes entirely from what else
+was on offer at those moments.
 
 Where the executed sequence cannot separate the roles, the enabled activities do.
 
@@ -101,9 +119,14 @@ Contested traces only, 16 of 156 (10.3 %):
 | κ / backend, case | −0.068 |
 
 Exactly zero: where the roles differ only by convention, the enabled sets carry
-no information about which of them acted. Against 0.640 for the same statistic
+no information about which of them acted. Against 0.625 for the same statistic
 on `p2p_shared`, this is the dissociation the evaluation needs — the gain is a
 property of *rights-gated* overlap, not of the construction.
+
+Sample-size caveat on the control itself: this is 16 contested traces against
+the positive scenario's 131, so the control is a FAIL under the same gate it
+passes nothing. A zero from 16 traces is weaker evidence than a 0.625 from 131,
+and the asymmetry is worth closing before the pair is quoted as a pair.
 
 Which placements in order-to-cash were ruled out, and why, is in the docstring of
 `simulation/sim/o2c_shared.py`; the short version is that `sales` and
@@ -131,19 +154,21 @@ by the web client although the server accepts its writes.
 
 ## Limitation to state in the paper
 
-Contested traces are 7–11 % of the log, against the ≥99 % the paper reports for
+Contested traces are 9–11 % of the log, against the ≥99 % the paper reports for
 hospital billing and road traffic. p2p cannot close that gap: most purchase steps
 are legitimately role-private and buyer/manager differ at exactly one state. The
 Odoo claim should therefore be carried by the contested-only number — *where
 execution is ambiguous, enabled activities resolve it* — not by a whole-log ARI.
+What the 250-case run settles is the *sample*, not the fraction: 131 contested
+traces is enough to quote, where 16 was not.
 
 ## Reproducing
 
 ```bash
 # in simulation/ , Docker running
 .venv\Scripts\python -m sim.bootstrap
-.venv\Scripts\python -m sim.run --scenario p2p_shared --cases 40 --seed 31 \
-    --concurrency 6 --think-scale 0 --out output/shared_n40b
+SIM_TIMEOUT_MS=60000 .venv\Scripts\python -m sim.run --scenario p2p_shared \
+    --cases 250 --seed 31 --concurrency 4 --think-scale 0 --out output/shared_n250b
 ```
 
 ```bash
@@ -152,12 +177,17 @@ venv\Scripts\python evaluation\check_overlap.py    <events.csv> --unit segment
 venv\Scripts\python evaluation\compare_channels.py <events.csv> --unit segment
 ```
 
-`check_overlap.py` now gates on a contested *count* (PASS ≥ 100, THIN ≥ 30)
-rather than the ≥ 50 % fraction placeholder, because the fraction is the wrong
-bar for a generated log and the contested ARI is what needs the sample. Under
-that gate both 40-case runs FAIL: big enough to see the effect, too small to
-quote. The 250-case attempt (seed 31) was cut short by Odoo at 75 cases; those 75 cases
-are kept as `evaluation/odoo/shared_n75_partial/` and reach 47 contested
-segments, which is THIN -- enough to report with the sample size stated, not
-enough to call settled. Reaching PASS needs ~250 completed cases, so the run has
-to be repeated with Docker up.
+`check_overlap.py` gates on a contested *count* (PASS >= 100, THIN >= 30) rather
+than the >= 50 % fraction placeholder, because the fraction is the wrong bar for
+a generated log and the contested ARI is what needs the sample. Under that gate
+both 40-case runs FAIL (big enough to see the effect, too small to quote) and
+the 75-case partial reaches THIN. The completed 250-case run reaches **PASS** at
+131 contested segments, and is banked as `evaluation/odoo/shared_n250/`.
+
+Two earlier attempts at 250 cases failed for host reasons, not Odoo, and both
+are worth knowing about when reproducing: the first lost every browser at once
+after 75 cases (178 Playwright `TargetClosedError`, host out of memory), the
+second could not load the login page inside Playwright's 20 s default while the
+host sat at 100 % CPU with 0.3 GB free -- Odoo serves that same page in 0.04 s
+on an idle host. The timeout is now `SIM_TIMEOUT_MS` (default unchanged at
+20000). Run this on a quiet machine.

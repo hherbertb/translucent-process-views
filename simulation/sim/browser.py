@@ -111,7 +111,7 @@ class RoleSession:
         self.spec = config.ROLES[role]
         self.ctx = browser.new_context(viewport={"width": 1500, "height": 950}, locale="en-US")
         self.page: Page = self.ctx.new_page()
-        self.page.set_default_timeout(20000)
+        self.page.set_default_timeout(config.TIMEOUT_MS)
         self._inflight = 0
         self.page.on("request", self._req)
         self.page.on("requestfinished", self._done)

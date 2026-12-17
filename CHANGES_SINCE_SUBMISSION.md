@@ -76,25 +76,32 @@ the gain in the first is an artefact of a scenario written to produce it.
 
 ### Results, `p2p_shared`
 
-Whole log (`shared_n40b`, 40 cases, 213 handoff segments, 5 roles):
+Whole log (`shared_n250`, 250 cases, 1392 handoff segments, 5 roles):
 
 | grouping | groups | ARI | NMI |
 |---|---:|---:|---:|
-| executed sequence (no enabled info) | 37 | 0.530 | 0.698 |
-| κ / GUI (screen) | 33 | **0.585** | 0.733 |
-| κ / backend, document scope | 37 | 0.542 | 0.715 |
-| κ / backend, case scope | 41 | 0.495 | 0.669 |
+| executed sequence (no enabled info) | 65 | 0.479 | 0.660 |
+| κ / GUI (screen) | 57 | **0.544** | 0.706 |
+| κ / backend, document scope | 65 | 0.521 | 0.691 |
+| κ / backend, case scope | 78 | 0.475 | 0.641 |
 
 Contested traces only (identical executed sequence, more than one role):
 
-| run | contested | baseline | κ/GUI | κ/doc | κ/case |
-|---|---:|---:|---:|---:|---:|
-| n24 | 8 | −0.149 | 0.401 | 0.401 | −0.149 |
-| n40, seed 23 | 24 | −0.038 | 0.628 | 0.599 | 0.074 |
-| n40b, seed 31 | 16 | 0.200 | **0.640** | 0.605 | 0.214 |
+| run | segments | contested | baseline | κ/GUI | κ/doc | κ/case |
+|---|---:|---:|---:|---:|---:|---:|
+| n24 | — | 8 | −0.149 | 0.401 | 0.401 | −0.149 |
+| n40, seed 23 | 213 | 24 | −0.038 | 0.628 | 0.599 | 0.074 |
+| n40b, seed 31 | 213 | 16 | 0.200 | 0.640 | 0.605 | 0.214 |
+| n75, seed 31 (partial) | 407 | 47 | 0.027 | 0.581 | 0.569 | 0.099 |
+| **n250, seed 31** | **1392** | **131** | **0.009** | **0.625** | **0.619** | **0.086** |
 
 Where the executed sequence cannot separate the roles, the enabled activities
-do — in three independent runs.
+do — in five independent runs. The last row is the one to quote: 250 of 250
+cases, no aborted case, no caught exception, and the first run to clear the
+**PASS** bar of `check_overlap.py` (≥ 100 contested). The baseline converges to
+zero as the sample grows — −0.149 and 0.200 at 8 and 16 contested traces, 0.027
+at 47, **0.009 at 131** — which is what a grouping with no information to work
+with should do, and is now measured rather than argued.
 
 ### Results, `o2c_shared` — the negative control
 
@@ -110,9 +117,11 @@ Whole log (40 cases, 156 segments, 4 roles):
 Contested traces only, 16 of 156: κ/GUI **0.000**, κ/document **0.000**,
 κ/case −0.068.
 
-Exactly zero against **0.640** for the same statistic on `p2p_shared`. That is
+Exactly zero against **0.625** for the same statistic on `p2p_shared`. That is
 the dissociation the evaluation was missing: the gain is a property of
-rights-gated overlap, not of a scenario written to produce a gain.
+rights-gated overlap, not of a scenario written to produce a gain. The control
+is still at 40 cases (16 contested) against the positive scenario's 250 (131),
+so the two halves of the pair are not yet sampled alike.
 
 ### Three findings worth carrying into the paper
 
@@ -143,33 +152,43 @@ rights-gated overlap, not of a scenario written to produce a gain.
 
 The gate is now a **count** of contested traces (PASS ≥ 100, THIN ≥ 30), not the
 ≥ 50 % fraction placeholder. The fraction is the wrong bar for a generated log —
-in Odoo most steps are legitimately role-private, so it stays at 7–11 % however
+in Odoo most steps are legitimately role-private, so it stays at 9–11 % however
 the scenario is written — while the statistic that has to hold still, the ARI on
 contested traces, moved from −0.149 to 0.200 between runs with 8 and 16 contested
 traces.
 
-Under that gate the 40-case run **FAILs**: big enough to see the effect, too
-small to quote.
+Under that gate the 40-case runs **FAIL** (big enough to see the effect, too
+small to quote), the 75-case partial reaches **THIN**, and the completed
+250-case run reaches **PASS** at 131 contested segments.
 
 ## 4. Artefact and repository
 
 | | submission | now |
 |---|---|---|
 | Odoo simulation | untracked, in a throwaway Claude worktree outside any repository with a remote | committed here as `simulation/` |
-| cited Odoo logs | — | `evaluation/odoo/{seed42_n40_c4,shared_n40b}/` |
+| cited Odoo logs | — | `evaluation/odoo/{seed42_n40_c4,shared_n40b,shared_n75_partial,shared_n250,o2c_shared_n40}/` |
 | tests | 77 | 100 (+`tests/test_loops.py`) |
 | README | no loops, no Odoo | both documented, with the scenario pair and the two gate scripts |
 
 ## 5. Known limitations of the new evidence
 
-- **Sample size.** Contested traces are 7–11 % of the log, against the ≥ 99 % the
-  paper reports for hospital billing and road traffic. `p2p_shared` cannot close
-  that gap: most purchase steps are legitimately role-private and buyer/manager
-  differ at exactly one state. The Odoo claim must be carried by the
-  contested-only number — *where execution is ambiguous, the enabled activities
-  resolve it* — not by a whole-log ARI.
-- **The contested baseline is unstable** at these sizes (−0.149 / −0.038 / 0.200
-  across three runs). The *gain* is the result; the absolute is noise.
+- **Contested fraction, not sample size.** Contested traces are 9–11 % of the
+  log, against the ≥ 99 % the paper reports for hospital billing and road
+  traffic. `p2p_shared` cannot close that gap: most purchase steps are
+  legitimately role-private and buyer/manager differ at exactly one state. The
+  Odoo claim must be carried by the contested-only number — *where execution is
+  ambiguous, the enabled activities resolve it* — not by a whole-log ARI. The
+  **sample** behind that number is no longer a limitation: 131 contested traces
+  at 250 cases, gate PASS.
+- **The negative control is not sampled alike.** `o2c_shared` is at 40 cases and
+  16 contested traces against the positive scenario's 131. Its zero is the right
+  result but rests on a twentieth of the data; a 250-case control would make the
+  pair symmetric.
+- **Reproduction needs a quiet host.** Two 250-case attempts died on host
+  contention, not on Odoo: browsers killed en masse at 100 % CPU with 0.3 GB
+  free, and a login page that takes 0.04 s on an idle host exceeding Playwright's
+  20 s default. The per-operation timeout is now `SIM_TIMEOUT_MS` (default
+  unchanged), but no timeout fixes a starved machine.
 - **Order-to-cash yields no rights-based overlap**, by construction rather than by
   choice. Ruled out, with the reason, so they are not retried:
   `sales` vs. `sales_manager` (identical rights on every document of the

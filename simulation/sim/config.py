@@ -9,6 +9,9 @@ import os
 URL = os.environ.get("SIM_ODOO_URL", "http://127.0.0.1:8069")
 DB = os.environ.get("SIM_ODOO_DB", "odoo_sim")
 MASTER_PASSWORD = os.environ.get("SIM_ODOO_MASTER", "admin")  # image default
+# Playwright per-operation timeout in ms. 20 s is plenty on an idle host; raise it
+# (SIM_TIMEOUT_MS) when the host is under load, where Odoo needs longer to answer.
+TIMEOUT_MS = int(os.environ.get("SIM_TIMEOUT_MS", "20000"))
 ADMIN_LOGIN = "admin"
 ADMIN_PASSWORD = "admin"
 
