@@ -95,7 +95,7 @@ On the shipped `purchase_to_pay` log κ **lost** to the blind baseline:
 | κ / backend, document | 0.665 |
 | κ / backend, case | 0.608 |
 
-### The negative control (`o2c_shared`, 40 cases, 156 segments)
+### The negative control (`o2c_shared`, 250 cases, 1073 segments)
 
 `p2p_shared` places the overlap where the roles' *access rights* differ.
 `o2c_shared` places it where they do not: the sales roles hold identical rights
@@ -105,28 +105,46 @@ would be fitting noise.
 
 | grouping | groups | ARI | NMI |
 |---|---:|---:|---:|
-| executed sequence (no enabled info) | 50 | 0.234 | 0.549 |
-| κ / GUI (screen) | 51 | 0.233 | 0.547 |
-| κ / backend, document scope | 51 | 0.233 | 0.547 |
-| κ / backend, case scope | 58 | 0.131 | 0.472 |
+| executed sequence (no enabled info) | 109 | 0.193 | 0.494 |
+| κ / GUI (screen) | 103 | 0.193 | 0.495 |
+| κ / backend, document scope | 103 | 0.193 | 0.495 |
+| κ / backend, case scope | 150 | 0.111 | 0.422 |
 
-Contested traces only, 16 of 156 (10.3 %):
+Contested traces only, **248 of 1073 (23.1 %)**:
 
 | grouping | ARI on contested |
 |---|---:|
-| κ / GUI | **0.000** |
-| κ / backend, document | **0.000** |
-| κ / backend, case | −0.068 |
+| executed sequence (no enabled info) | 0.197 |
+| κ / GUI | 0.197 |
+| κ / backend, document | 0.197 |
+| κ / backend, case | 0.160 |
 
-Exactly zero: where the roles differ only by convention, the enabled sets carry
-no information about which of them acted. Against 0.625 for the same statistic
-on `p2p_shared`, this is the dissociation the evaluation needs — the gain is a
-property of *rights-gated* overlap, not of the construction.
+κ lands on the blind baseline to three decimals. Where the roles differ only by
+convention, the enabled sets carry no information about which of them acted, and
+κ neither gains nor loses by reading them.
 
-Sample-size caveat on the control itself: this is 16 contested traces against
-the positive scenario's 131, so the control is a FAIL under the same gate it
-passes nothing. A zero from 16 traces is weaker evidence than a 0.625 from 131,
-and the asymmetry is worth closing before the pair is quoted as a pair.
+### The dissociation, stated as a gain
+
+The statistic that compares across scenarios is the **gain over the blind
+baseline** on contested traces, not κ's absolute ARI -- the absolute depends on
+how the contested sequences happen to split between roles, which differs per
+scenario:
+
+| scenario | overlap | contested | baseline | κ / GUI | gain |
+|---|---|---:|---:|---:|---:|
+| `p2p_shared` | rights-gated (`purchase.group_purchase_manager`) | 131 | 0.009 | 0.625 | **+0.616** |
+| `o2c_shared` | convention only (identical rights) | 248 | 0.197 | 0.197 | **0.000** |
+
+Both at 250 cases, same seed, same settings; the control is the better-sampled
+of the two. The gain appears exactly where the roles differ in access rights and
+is absent where they differ by habit, which is the property κ claims and not a
+property of a scenario written to produce a number.
+
+**Correction to the 40-case reading of this control.** At 40 cases κ scored
+0.000 on the control's 16 contested traces, which was reported as "exactly
+zero". That held only because the control's *baseline* also sat near zero at
+that size. At 250 cases the baseline is 0.197 and κ matches it: the claim that
+survives the larger sample is zero **gain**, not a zero score. Quote the gain.
 
 Which placements in order-to-cash were ruled out, and why, is in the docstring of
 `simulation/sim/o2c_shared.py`; the short version is that `sales` and

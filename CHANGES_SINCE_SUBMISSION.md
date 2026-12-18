@@ -66,10 +66,10 @@ contribute. κ **lost** to a baseline that sees only the executed activities
 
 ### Two new scenarios, deliberately a pair
 
-| scenario | overlap | mechanism | expected |
-|---|---|---|---|
-| `p2p_shared` | **group-gated** | at *to approve*, `purchase.group_purchase_manager` offers the manager `Approve Order` and the buyer not, while both may `Change Order` / `Cancel Order` | enabled sets separate the roles |
-| `o2c_shared` | **convention** | the sales roles have identical rights on every document of that process and differ only in who acts | nothing can separate them — κ must sit at the blind baseline |
+| scenario | overlap | mechanism | expected | measured gain |
+|---|---|---|---|---:|
+| `p2p_shared` | **group-gated** | at *to approve*, `purchase.group_purchase_manager` offers the manager `Approve Order` and the buyer not, while both may `Change Order` / `Cancel Order` | enabled sets separate the roles | **+0.616** |
+| `o2c_shared` | **convention** | the sales roles have identical rights on every document of that process and differ only in who acts | nothing can separate them — κ must sit at the blind baseline | **0.000** |
 
 The second is the negative control. Without it, a reader can reasonably suspect
 the gain in the first is an artefact of a scenario written to produce it.
@@ -105,23 +105,39 @@ with should do, and is now measured rather than argued.
 
 ### Results, `o2c_shared` — the negative control
 
-Whole log (40 cases, 156 segments, 4 roles):
+Whole log (250 cases, 1073 segments, 4 roles):
 
 | grouping | groups | ARI |
 |---|---:|---:|
-| executed sequence (no enabled info) | 50 | 0.234 |
-| κ / GUI (screen) | 51 | 0.233 |
-| κ / backend, document scope | 51 | 0.233 |
-| κ / backend, case scope | 58 | 0.131 |
+| executed sequence (no enabled info) | 109 | 0.193 |
+| κ / GUI (screen) | 103 | 0.193 |
+| κ / backend, document scope | 103 | 0.193 |
+| κ / backend, case scope | 150 | 0.111 |
 
-Contested traces only, 16 of 156: κ/GUI **0.000**, κ/document **0.000**,
-κ/case −0.068.
+Contested traces only, **248 of 1073 (23.1 %)**: baseline 0.197, κ/GUI 0.197,
+κ/document 0.197, κ/case 0.160. κ lands on the blind baseline to three decimals.
 
-Exactly zero against **0.625** for the same statistic on `p2p_shared`. That is
-the dissociation the evaluation was missing: the gain is a property of
-rights-gated overlap, not of a scenario written to produce a gain. The control
-is still at 40 cases (16 contested) against the positive scenario's 250 (131),
-so the two halves of the pair are not yet sampled alike.
+### The dissociation, stated as a gain
+
+The statistic that compares across scenarios is the **gain over the blind
+baseline** on contested traces, not κ's absolute ARI — the absolute depends on
+how a scenario's contested sequences happen to split between roles:
+
+| scenario | overlap | contested | baseline | κ/GUI | gain |
+|---|---|---:|---:|---:|---:|
+| `p2p_shared` | rights-gated | 131 | 0.009 | 0.625 | **+0.616** |
+| `o2c_shared` | convention only | 248 | 0.197 | 0.197 | **0.000** |
+
+Both at 250 cases, same seed, same settings; the control is the better-sampled
+half. The gain appears exactly where the roles differ in access rights and is
+absent where they differ by habit — the property κ claims, and not a property of
+a scenario written to produce a number.
+
+**Correction to the 40-case reading.** At 40 cases κ scored 0.000 on the
+control's 16 contested traces and this was reported as "exactly zero". That held
+only because the control's *baseline* also sat near zero at that size. At 250
+cases the baseline is 0.197 and κ matches it: what survives the larger sample is
+zero **gain**, not a zero score. The paper should quote the gain.
 
 ### Three findings worth carrying into the paper
 
@@ -166,7 +182,7 @@ small to quote), the 75-case partial reaches **THIN**, and the completed
 | | submission | now |
 |---|---|---|
 | Odoo simulation | untracked, in a throwaway Claude worktree outside any repository with a remote | committed here as `simulation/` |
-| cited Odoo logs | — | `evaluation/odoo/{seed42_n40_c4,shared_n40b,shared_n75_partial,shared_n250,o2c_shared_n40}/` |
+| cited Odoo logs | — | `evaluation/odoo/{seed42_n40_c4,shared_n40b,shared_n75_partial,shared_n250,o2c_shared_n40,o2c_shared_n250}/` |
 | tests | 77 | 100 (+`tests/test_loops.py`) |
 | README | no loops, no Odoo | both documented, with the scenario pair and the two gate scripts |
 
@@ -180,10 +196,10 @@ small to quote), the 75-case partial reaches **THIN**, and the completed
   ambiguous, the enabled activities resolve it* — not by a whole-log ARI. The
   **sample** behind that number is no longer a limitation: 131 contested traces
   at 250 cases, gate PASS.
-- **The negative control is not sampled alike.** `o2c_shared` is at 40 cases and
-  16 contested traces against the positive scenario's 131. Its zero is the right
-  result but rests on a twentieth of the data; a 250-case control would make the
-  pair symmetric.
+- **κ's absolute ARI is not comparable across scenarios**, only its gain over the
+  blind baseline is. The 40-case control invited the opposite reading by scoring
+  0.000 where its baseline also sat near zero. Both scenarios are now at 250
+  cases (131 and 248 contested traces) and the gains are +0.616 and 0.000.
 - **Reproduction needs a quiet host.** Two 250-case attempts died on host
   contention, not on Odoo: browsers killed en masse at 100 % CPU with 0.3 GB
   free, and a login page that takes 0.04 s on an idle host exceeding Playwright's
