@@ -1,5 +1,6 @@
-from tpv.views import abstraction, identifier
+from tpv.views import abstraction, applicability, identifier
 from tpv.views.abstraction import kappa
+from tpv.views.applicability import Applicability, applicability as log_applicability
 from tpv.views.identifier import Act, And, Empty, Identifier, Loop, Seq, Xor
 from tpv.views.views import (
     ProcessView,
@@ -10,7 +11,10 @@ from tpv.views.views import (
 
 __all__ = [
     "abstraction",
+    "applicability",
     "identifier",
+    "Applicability",
+    "log_applicability",
     "kappa",
     "Identifier",
     "Empty",
